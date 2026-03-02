@@ -51,15 +51,18 @@ export default function SetupScreen({ onLock }) {
 
   return (
     <Animated.View style={[styles.container, { opacity: fadeAnim }]}>
-      <View style={styles.header}>
-        <Text style={styles.title}>Set your{'\n'}week's tasks.</Text>
-        <Text style={styles.subtitle}>
-          Once locked, tasks reveal one by one.{'\n'}No skipping. No peeking. Only doing.
-        </Text>
-      </View>
 
-      {/* Input */}
-      <Animated.View style={[styles.inputRow, { transform: [{ translateX: shakeAnim }] }]}>
+      {/* Top: centered title + input */}
+      <View style={styles.centerBlock}>
+        <View style={styles.header}>
+          <Text style={styles.title}>Set your{'\n'}week's tasks.</Text>
+          <Text style={styles.subtitle}>
+            Once locked, tasks reveal one by one.{'\n'}No skipping. No peeking. Only doing.
+          </Text>
+        </View>
+
+        {/* Input */}
+        <Animated.View style={[styles.inputRow, { transform: [{ translateX: shakeAnim }] }]}>
         <TextInput
           ref={inputRef}
           style={styles.input}
@@ -80,6 +83,7 @@ export default function SetupScreen({ onLock }) {
           <Text style={[styles.addBtnText, tasks.length >= 7 && styles.addBtnTextDisabled]}>+</Text>
         </TouchableOpacity>
       </Animated.View>
+      </View>{/* end centerBlock */}
 
       {/* Task list */}
       <View style={styles.listContainer}>
@@ -141,7 +145,13 @@ export default function SetupScreen({ onLock }) {
 
 const styles = StyleSheet.create({
   container: { flex: 1 },
-  header: { marginBottom: 28 },
+  header: { marginBottom: 24, alignItems: 'center' },
+  centerBlock: {
+    justifyContent: 'center',
+    alignItems: 'stretch',
+    paddingTop: 40,
+    marginBottom: 24,
+  },
   title: {
     fontFamily: 'PlayfairDisplay_700Bold',
     fontSize: 32,
@@ -149,6 +159,7 @@ const styles = StyleSheet.create({
     lineHeight: 38,
     letterSpacing: -0.5,
     marginBottom: 10,
+    textAlign: 'center',
   },
   subtitle: {
     fontFamily: 'DMMono_400Regular',
@@ -156,8 +167,9 @@ const styles = StyleSheet.create({
     color: 'rgba(255,255,255,0.27)',
     letterSpacing: 0.5,
     lineHeight: 18,
+    textAlign: 'center',
   },
-  inputRow: { flexDirection: 'row', gap: 8, marginBottom: 16 },
+  inputRow: { flexDirection: 'row', gap: 8, marginBottom: 16, marginTop: 8 },
   input: {
     flex: 1,
     backgroundColor: 'rgba(255,255,255,0.05)',

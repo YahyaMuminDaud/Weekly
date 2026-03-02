@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import {
-  View, Text, TouchableOpacity, StyleSheet,
+  View, Text, StyleSheet,
   Platform, StatusBar,
 } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
@@ -26,11 +26,9 @@ import FlameIcon from './src/components/FlameIcon';
 import SetupScreen from './src/components/SetupScreen';
 import ActiveScreen from './src/components/ActiveScreen';
 import CompleteScreen from './src/components/CompleteScreen';
-import DevPanel from './src/components/DevPanel';
 
 export default function App() {
   const [state, setState] = useState({ ...DEFAULT_STATE, weekStart: getWeekStart() });
-  const [devOpen, setDevOpen] = useState(false);
   const [loaded, setLoaded] = useState(false);
 
   const [fontsLoaded] = useFonts({
@@ -41,7 +39,6 @@ export default function App() {
     DMMono_500Medium,
   });
 
-  // Load persisted state
   useEffect(() => {
     (async () => {
       try {
@@ -49,7 +46,6 @@ export default function App() {
         if (raw) {
           const saved = JSON.parse(raw);
           const currentWeekStart = getWeekStart();
-          // Check if week has rolled over
           if (saved.weekStart && saved.weekStart < currentWeekStart) {
             const wasComplete = saved.phase === 'complete';
             setState({
@@ -68,16 +64,15 @@ export default function App() {
     })();
   }, []);
 
-  // Persist state on every change
   useEffect(() => {
     if (!loaded) return;
     AsyncStorage.setItem(STORAGE_KEY, JSON.stringify(state)).catch(() => {});
   }, [state, loaded]);
 
-  const days = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+  const days = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+  const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
   const today = new Date();
-  const weekDay = today.getDay();
-  const weekNum = Math.ceil(today.getDate() / 7);
+  const dateLabel = `${days[today.getDay()].toUpperCase()}, ${months[today.getMonth()]} ${today.getDate()}`;
   const flameIntensity = getFlameIntensity(state.streak);
 
   const handleLock = useCallback((tasks) => {
@@ -108,31 +103,6 @@ export default function App() {
     });
   }, []);
 
-  // Dev helpers
-  const simulateWeekWin = () => {
-    const newStreak = state.streak + 1;
-    setState({
-      ...DEFAULT_STATE,
-      weekStart: getWeekStart(),
-      streak: newStreak,
-      phase: 'complete',
-      tasks: ['Sample task'],
-      completionMessage: getCompletionMessage(newStreak),
-    });
-  };
-
-  const simulateWeekFail = () => {
-    setState({ ...DEFAULT_STATE, weekStart: getWeekStart(), streak: 0 });
-  };
-
-  const resetApp = () => {
-    setState(prev => ({ ...DEFAULT_STATE, weekStart: getWeekStart(), streak: prev.streak }));
-  };
-
-  const setStreakManual = (n) => {
-    setState(prev => ({ ...prev, streak: Math.max(0, n) }));
-  };
-
   if (!fontsLoaded || !loaded) {
     return (
       <View style={styles.splash}>
@@ -145,36 +115,24 @@ export default function App() {
     <View style={styles.root}>
       <StatusBar barStyle="light-content" backgroundColor="#0a0a0f" />
       <View style={styles.safeArea}>
-        {/* Header */}
         <View style={styles.header}>
           <View>
             <Text style={styles.wordmark}>weekly.</Text>
-            <Text style={styles.dateLabel}>
-              {days[weekDay].toUpperCase()} · WK {weekNum}
-            </Text>
+            <Text style={styles.dateLabel}>{dateLabel}</Text>
           </View>
-          <View style={styles.headerRight}>
-            <TouchableOpacity
-              onPress={() => setDevOpen(o => !o)}
-              style={[styles.devBtn, devOpen && styles.devBtnActive]}
-            >
-              <Text style={[styles.devBtnText, devOpen && styles.devBtnTextActive]}>DEV</Text>
-            </TouchableOpacity>
-            <View style={styles.streakContainer}>
-              {state.streak > 0 && (
-                <Text style={[
-                  styles.streakNum,
-                  state.streak > 3 && { color: '#ff6b35' },
-                ]}>
-                  {state.streak}
-                </Text>
-              )}
-              <FlameIcon size={36} intensity={flameIntensity} />
-            </View>
+          <View style={styles.streakContainer}>
+            {state.streak > 0 && (
+              <Text style={[
+                styles.streakNum,
+                state.streak > 3 && { color: '#ff6b35' },
+              ]}>
+                {state.streak}
+              </Text>
+            )}
+            <FlameIcon size={36} intensity={flameIntensity} />
           </View>
         </View>
 
-        {/* Main content */}
         <View style={styles.content}>
           {state.phase === 'setup' && (
             <SetupScreen onLock={handleLock} />
@@ -195,17 +153,6 @@ export default function App() {
             />
           )}
         </View>
-
-        {/* Dev panel */}
-        {devOpen && (
-          <DevPanel
-            streak={state.streak}
-            onStreakChange={setStreakManual}
-            onWeekWin={simulateWeekWin}
-            onWeekFail={simulateWeekFail}
-            onReset={resetApp}
-          />
-        )}
       </View>
     </View>
   );
@@ -236,7 +183,7 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     alignItems: 'center',
     paddingHorizontal: 24,
-    paddingTop: Platform.OS === 'android' ? 8 : 4,
+    paddingTop: Platform.OS === 'android' ? 16 : 14,
     paddingBottom: 12,
   },
   wordmark: {
@@ -253,30 +200,6 @@ const styles = StyleSheet.create({
     letterSpacing: 2,
     marginTop: 2,
   },
-  headerRight: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 10,
-  },
-  devBtn: {
-    backgroundColor: 'rgba(255,255,255,0.05)',
-    borderWidth: 1,
-    borderColor: 'rgba(255,255,255,0.1)',
-    borderRadius: 8,
-    paddingHorizontal: 7,
-    paddingVertical: 4,
-  },
-  devBtnActive: {
-    backgroundColor: 'rgba(232,197,71,0.13)',
-    borderColor: 'rgba(232,197,71,0.4)',
-  },
-  devBtnText: {
-    fontFamily: 'DMMono_400Regular',
-    fontSize: 8,
-    color: 'rgba(255,255,255,0.27)',
-    letterSpacing: 1,
-  },
-  devBtnTextActive: { color: '#e8c547' },
   streakContainer: {
     flexDirection: 'row',
     alignItems: 'center',
